@@ -62,6 +62,15 @@
     const wrong = pickN(R, [...new Set(pool)].filter((x) => x !== ans), nOpt(lv) - 1);
     return shuffle(R, [ans, ...wrong]);
   }
+  // 数の選び肢：正解より小さい選び肢の数を同じ割合で決める（正解がいつも大きさの真ん中にならない。cands は [字, 大きさ, 必ず入れるなら true]）
+  function chooseBal(R, lv, ans, cands) {
+    const n = nOpt(lv) - 1, seen = new Set([ans[1]]), c = [];
+    for (const x of cands) if (!seen.has(x[1])) { seen.add(x[1]); c.push(x); }
+    const lo = c.filter((x) => x[1] < ans[1]), hi = c.filter((x) => x[1] > ans[1]), mlo = lo.filter((x) => x[2]), mhi = hi.filter((x) => x[2]);
+    const a = Math.max(mlo.length, n - hi.length), b = Math.min(n - mhi.length, lo.length), s = a + ri(R, 0, Math.max(0, b - a));
+    const take = (arr, must, k) => [...must, ...pickN(R, arr.filter((x) => !x[2]), k - must.length)];
+    return shuffle(R, [ans[0], ...take(lo, mlo, s).map((x) => x[0]), ...take(hi, mhi, n - s).map((x) => x[0])]);
+  }
   const ym = (y, m) => `${y}年${m}月`;
   const T = "取り消せる", NT = "取り消せない";
   const KINDS = [];
@@ -153,7 +162,7 @@
   K("kigen20", 2, "kigen", "kigen", "5年と20年の早いほう", "気づいてから5年と、契約から20年の早いほうで消えます。", "だまされた契約の取消しは、気づいて取り消せると知った時から5年と、契約の時から20年の、早いほうでできなくなります。",
     "取消権は、追認をすることができる時から5年間行使しないとき、又は行為の時から20年を経過したときに消滅します（第126条）。", ["m126"],
     (R, lv) => { const w = ri(R, 0, 3), b = ri(R, 0, 5), g = ri(R, 0, 19), ans = `${Math.min(g + 5, 20)}年`,
-        o = choose(R, lv, ans, [`${g + 5}年`, "20年", "5年", `${g + 20}年`, `${g + 1}年`, "10年"]);
+        o = chooseBal(R, lv, [ans, Math.min(g + 5, 20)], [g + 5, g + 20, g + 1, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40].map((y) => [`${y}年`, y]));
       return { q: `${WHO[w]}はだまされて${BUY[b]}をした。だまされたと気づき、取り消せると知ったのは${g ? `契約の${g}年後` : "契約の日"}。契約から何年で取り消せなくなる？`, opts: o, ans, v: `${b}.${g}.${w}:${o.join(".")}`, a: { g } }; });
   K("hotei", 2, "tsuinin", "tsuinin", "払うと追認したことになる", "追認できるようになった後に払うと、追認とみなされます。", "18歳になり取り消せると知った後に、異議を言わずに代金を払うと、追認したとみなされます（法定追認）。",
     "追認をすることができる時以後に、取り消すことができる行為について全部又は一部の履行などがあったときは、異議をとどめない限り、追認をしたものとみなします（第125条）。", ["m125"],
